@@ -30,9 +30,9 @@ public static class TestCaseUITestContextExtensions
     // the parent app needs that to be configured if tenant removal should work.
     public static async Task TestOrchardCoreApiClientBehaviorAsync(
         this UITestContext context,
-        string clientId = null,
-        string clientSecret = null,
-        string featureProfile = null)
+        string? clientId = null,
+        string? clientSecret = null,
+        string? featureProfile = null)
     {
         await context.EnableTenantsFeatureDirectlyAsync();
         await context.TestTenantsOrchardCoreApiClientBehaviorAsync(
@@ -190,8 +190,8 @@ public static class TestCaseUITestContextExtensions
 
     public static async Task TestContentsOrchardCoreApiClientBehaviorAsync(
         this UITestContext context,
-        string clientId = null,
-        string clientSecret = null)
+        string? clientId = null,
+        string? clientSecret = null)
     {
         var taxonomy = new ContentItem
         {
@@ -214,7 +214,7 @@ public static class TestCaseUITestContextExtensions
     public static Task GoToTenantLandingPageAsync(
         this UITestContext context,
         string requestUrlPrefix,
-        string requestUrlHost = null)
+        string? requestUrlHost = null)
     {
         if (!string.IsNullOrEmpty(requestUrlHost))
         {

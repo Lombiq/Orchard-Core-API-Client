@@ -35,8 +35,8 @@ public class ApiClient<TApi> : IDisposable
 
     public AsyncRetryPolicy InitRetryPolicy(
         int retryCount = 3,
-        Func<int, TimeSpan> sleepDurationProvider = null,
-        Func<Exception, TimeSpan, int, Context, Task> onRetryAsync = null) =>
+        Func<int, TimeSpan>? sleepDurationProvider = null,
+        Func<Exception, TimeSpan, int, Context, Task>? onRetryAsync = null) =>
         Policy
             .Handle<ApiException>()
             .Or<ApiClientException>()
