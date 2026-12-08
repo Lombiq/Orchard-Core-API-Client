@@ -125,7 +125,7 @@ public static class TestCaseUITestContextExtensions
         var isDefaultClient = string.IsNullOrEmpty(apiClientBehaviorTestModel.ClientId);
 
         const string defaultClientRecipe = "Lombiq.OrchardCoreApiClient.Tests.UI.OpenId";
-        context.Scope.AtataContext.Log.Info($"Executing the default client recipe \"{defaultClientRecipe}\": {isDefaultClient}");
+        context.Scope.AtataContext?.Log.Info($"Executing the default client recipe \"{defaultClientRecipe}\": {isDefaultClient}");
 
         if (isLocalTest)
         {
@@ -213,7 +213,7 @@ public static class TestCaseUITestContextExtensions
 
     public static Task GoToTenantLandingPageAsync(
         this UITestContext context,
-        string requestUrlPrefix,
+        string? requestUrlPrefix,
         string? requestUrlHost = null)
     {
         if (!string.IsNullOrEmpty(requestUrlHost))
@@ -316,7 +316,7 @@ public static class TestCaseUITestContextExtensions
 
         await context.GoToTenantLandingPageAsync(createApiModel.RequestUrlPrefix, createApiModel.RequestUrlHost);
 
-        context.Exists(By.LinkText(setupApiModel.SiteName));
+        context.Exists(By.LinkText(setupApiModel.SiteName.ShouldNotBeNull()));
         context.Missing(By.ClassName("validation-summary-errors"));
 
         await GoToTenantUrlAndAssertHeaderAsync(context, createApiModel, setupApiModel);
@@ -391,7 +391,8 @@ public static class TestCaseUITestContextExtensions
     {
         context.Configuration.TestOutputHelper.WriteLineTimestampedAndDebug("Disabling the tenant...");
 
-        using (var response = await apiClient.OrchardCoreApi.DisableAsync(editModel.Name))
+        var editModelName = editModel.Name.ShouldNotBeNull();
+        using (var response = await apiClient.OrchardCoreApi.DisableAsync(editModelName))
         {
             CheckResponse(response, "disable", context);
         }
@@ -399,8 +400,8 @@ public static class TestCaseUITestContextExtensions
         if (checkOnAdmin)
         {
             await context.GoToAdminRelativeUrlAsync("/Tenants");
-            await context.FilterOnAdminWithSearchBoxAsync(editModel.Name);
-            context.Exists(By.XPath($"//a[contains(., 'Enable') and contains(@href, '{editModel.Name}')]"));
+            await context.FilterOnAdminWithSearchBoxAsync(editModelName);
+            context.Exists(By.XPath($"//a[contains(., 'Enable') and contains(@href, '{editModelName}')]"));
         }
 
         context.Configuration.TestOutputHelper.WriteLineTimestampedAndDebug("Disabling the tenant succeeded.");
@@ -414,16 +415,16 @@ public static class TestCaseUITestContextExtensions
     {
         context.Configuration.TestOutputHelper.WriteLineTimestampedAndDebug("Removing the tenant...");
 
+        var editModelName = editModel.Name.ShouldNotBeNull();
         await ReliabilityHelper.DoWithRetriesOrFailAsync(
             async () =>
             {
-                using var response = await apiClient.OrchardCoreApi.RemoveAsync(editModel.Name);
+                using var response = await apiClient.OrchardCoreApi.RemoveAsync(editModelName);
 
                 // The tenant can remain running for a while even after having been disabled. Waiting a bit here to see
                 // if it gets unstuck.
-                if (response.StatusCode == HttpStatusCode.BadRequest &&
-                    response.Error is ApiException apiException &&
-                    apiException.Content?.Contains($"The tenant '{editModel.Name}' should be 'Disabled' or 'Uninitialized'.") == true)
+                if (response is { StatusCode: HttpStatusCode.BadRequest, Error: ApiException apiException } &&
+                    apiException.Content?.Contains($"The tenant '{editModelName}' should be 'Disabled' or 'Uninitialized'.") == true)
                 {
                     context.Configuration.TestOutputHelper.WriteLineTimestampedAndDebug(
                         "The tenant is still running, despite being disabled, and thus can't be removed. Attempting again.");
@@ -442,8 +443,8 @@ public static class TestCaseUITestContextExtensions
         if (checkOnAdmin)
         {
             await context.GoToAdminRelativeUrlAsync("/Tenants", onlyIfNotAlreadyThere: false);
-            await context.FilterOnAdminWithSearchBoxAsync(editModel.Name);
-            context.Missing(By.LinkText(editModel.Name));
+            await context.FilterOnAdminWithSearchBoxAsync(editModelName);
+            context.Missing(By.LinkText(editModelName));
         }
 
         context.Configuration.TestOutputHelper.WriteLineTimestampedAndDebug("Removing the tenant succeeded.");
@@ -455,7 +456,7 @@ public static class TestCaseUITestContextExtensions
         ContentItem contentItem)
     {
         var response = await apiClient.OrchardCoreApi.CreateOrUpdateAsync(contentItem);
-        var contentItemIdFromApi = JsonSerializer.Deserialize<ContentItem>(response.Content).ContentItemId;
+        var contentItemIdFromApi = (JsonSerializer.Deserialize<ContentItem>(response.GetContent())?.ContentItemId).ShouldNotBeNull();
         await context.GoToContentItemEditorByIdAsync(contentItemIdFromApi);
 
         context.Get(By.Id("TitlePart_Title")).GetValue().ShouldBe(contentItem.DisplayText);
@@ -477,15 +478,17 @@ public static class TestCaseUITestContextExtensions
         ContentsApiClient apiClient,
         ContentItem contentItem)
     {
-        var response = await apiClient.OrchardCoreApi.GetAsync(contentItem.ContentItemId);
-        var contentItemFromApi = JsonSerializer.Deserialize<ContentItem>(response.Content);
+        var responseContent = (await apiClient.OrchardCoreApi.GetAsync(contentItem.ContentItemId)).GetContent();
+        var contentItemFromApi = JsonSerializer.Deserialize<ContentItem>(responseContent).ShouldNotBeNull();
 
-        var document = JsonDocument.Parse(response.Content);
+        var document = JsonDocument.Parse(responseContent);
 
-        var contentItemFromApiAutoroutePart = JsonSerializer.Deserialize<AutoroutePart>(
-            document.RootElement.GetProperty("AutoroutePart").GetRawText());
-        var contentItemFromApiTaxonomyPart = JsonSerializer.Deserialize<TaxonomyPart>(
-            document.RootElement.GetProperty("TaxonomyPart").GetRawText());
+        var contentItemFromApiAutoroutePart = JsonSerializer
+            .Deserialize<AutoroutePart>(document.RootElement.GetProperty("AutoroutePart").GetRawText())
+            .ShouldNotBeNull();
+        var contentItemFromApiTaxonomyPart = JsonSerializer
+            .Deserialize<TaxonomyPart>(document.RootElement.GetProperty("TaxonomyPart").GetRawText())
+            .ShouldNotBeNull();
 
         contentItemFromApi.DisplayText.ShouldBe(contentItem.DisplayText);
         contentItemFromApi.ContentType.ShouldBe(contentItem.ContentType);
@@ -539,7 +542,7 @@ public static class TestCaseUITestContextExtensions
             .ShouldBe(apiModel.Category);
     }
 
-    private static ApiClientSettings CreateApiClientSettings(UITestContext context, string clientId, string clientSecret)
+    private static ApiClientSettings CreateApiClientSettings(UITestContext context, string? clientId, string? clientSecret)
     {
         var isDefaultClient = string.IsNullOrEmpty(clientId);
         if (isDefaultClient)
@@ -571,6 +574,6 @@ public static class TestCaseUITestContextExtensions
         var content = (response.Error as ApiException)?.Content;
         response.Error.ShouldBeNull(
             $"Tenant {taskName} failed with status code {response.StatusCode}. Content: {content}\n" +
-            $"Request: {request}\nDriver URL: {context.Driver.Url}");
+            $"Request: {request}\nDriver URL: {context.Driver?.Url}");
     }
 }
