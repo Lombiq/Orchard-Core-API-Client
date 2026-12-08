@@ -25,7 +25,7 @@ internal sealed class ConfigurableCertificateValidatingHttpClientHandler : HttpC
     private readonly ApiClientSettings _apiClientSettings;
 
     private DateTime _expirationDateUtc = DateTime.MinValue;
-    private Token _tokenResponse;
+    private Token? _tokenResponse;
 
     private ConfigurableCertificateValidatingHttpClientHandler(ApiClientSettings apiClientSettings)
     {
@@ -44,7 +44,7 @@ internal sealed class ConfigurableCertificateValidatingHttpClientHandler : HttpC
         {
             using var httpClient = CreateClient(createBasicHandler: true, _apiClientSettings);
 
-            Token tokenResponse;
+            Token? tokenResponse;
             try
             {
                 tokenResponse = await RestService
@@ -53,8 +53,8 @@ internal sealed class ConfigurableCertificateValidatingHttpClientHandler : HttpC
                         new Dictionary<string, string>
                         {
                             ["grant_type"] = "client_credentials",
-                            ["client_id"] = _apiClientSettings.ClientId,
-                            ["client_secret"] = _apiClientSettings.ClientSecret,
+                            ["client_id"] = _apiClientSettings.ClientId ?? string.Empty,
+                            ["client_secret"] = _apiClientSettings.ClientSecret ?? string.Empty,
                         });
             }
             catch (ApiException exception)
@@ -78,20 +78,24 @@ internal sealed class ConfigurableCertificateValidatingHttpClientHandler : HttpC
                     exception);
             }
 
-            if (tokenResponse.Error is { } error)
+            if (tokenResponse != null)
             {
-                throw new ApiClientException(
-                    $"API client setup failed. An error occurred while retrieving an access token: {error}");
+                if (tokenResponse.Error is { } error)
+                {
+                    throw new ApiClientException(
+                        $"API client setup failed. An error occurred while retrieving an access token: {error}");
+                }
+
+                _expirationDateUtc = DateTime.UtcNow.AddSeconds(tokenResponse.ExpiresIn);
+
+                _tokenResponse = tokenResponse;
             }
-
-            _expirationDateUtc = DateTime.UtcNow.AddSeconds(tokenResponse.ExpiresIn);
-
-            _tokenResponse = tokenResponse;
         }
 
-        request.Headers.Authorization = new AuthenticationHeaderValue(
-            _tokenResponse.TokenType,
-            _tokenResponse.AccessToken);
+        if (_tokenResponse is { TokenType: { } tokenType, AccessToken: { } accessToken })
+        {
+            request.Headers.Authorization = new AuthenticationHeaderValue(tokenType, accessToken);
+        }
 
         return await base.SendAsync(request, cancellationToken);
     }

@@ -18,7 +18,7 @@ public interface IOrchardCoreAuthorizationApi
     /// </param>
     /// <returns>The token that can be passed to Orchard Core to validate the request.</returns>
     [Post("/connect/token")]
-    Task<Token> TokenAsync(
+    Task<Token?> TokenAsync(
         [Body(BodySerializationMethod.UrlEncoded)]
         IDictionary<string, string> openIdConnectRequestParameters);
 }

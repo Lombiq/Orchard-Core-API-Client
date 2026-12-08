@@ -15,7 +15,7 @@ public class ApiClient<TApi> : IDisposable
 {
     private readonly Lazy<TApi> _lazyOrchardCoreApi;
 
-    private HttpClient _httpClient;
+    private HttpClient? _httpClient;
 
     public AsyncRetryPolicy RetryPolicy { get; set; }
 

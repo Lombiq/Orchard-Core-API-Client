@@ -13,6 +13,6 @@ public class TenantApiModel : RequestUrlHolderBase
     public string? ConnectionString { get; set; }
     public string? TablePrefix { get; set; }
     public string? RecipeName { get; set; }
-    public IEnumerable<string> FeatureProfiles { get; set; } = [];
+    public IEnumerable<string>? FeatureProfiles { get; set; }
     public string? Category { get; set; }
 }
