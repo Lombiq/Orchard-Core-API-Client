@@ -281,7 +281,7 @@ public static class TestCaseUITestContextExtensions
             context.Configuration.TestOutputHelper.WriteLineTimestampedAndDebug("Asserting tenant creation on the admin page...");
             await GoToTenantEditorAndAssertCommonTenantFieldsAsync(context, createApiModel);
 
-            context.Get(By.CssSelector("#RecipeName option[selected]")).Text
+            context.GetText(By.CssSelector("#RecipeName option[selected]"))
                 .ShouldBe(createApiModel.RecipeName);
 
             if (createApiModel.DatabaseProvider != null)
@@ -292,7 +292,7 @@ public static class TestCaseUITestContextExtensions
 
             if (createApiModel.FeatureProfiles != null)
             {
-                context.Get(By.CssSelector("#FeatureProfiles option[selected]")).Text
+                context.GetText(By.CssSelector("#FeatureProfiles option[selected]"))
                     .ShouldBe(createApiModel.FeatureProfiles.First());
             }
         }
@@ -468,7 +468,7 @@ public static class TestCaseUITestContextExtensions
             .ToString()
             .ToLowerFirstLetter(CultureInfo.InvariantCulture));
 
-        context.Get(By.CssSelector("#TaxonomyPart_TermContentType option[selected]")).Text
+        context.GetText(By.CssSelector("#TaxonomyPart_TermContentType option[selected]"))
             .ShouldBe(contentItem.GetOrCreate<TaxonomyPart>().TermContentType);
 
         return contentItemIdFromApi;
@@ -518,7 +518,7 @@ public static class TestCaseUITestContextExtensions
         // Intentionally not switching tenants because API requests need to continue to go to the Default tenant.
         await context.GoToTenantLandingPageAsync(apiModel.RequestUrlPrefix, apiModel.RequestUrlHost);
 
-        context.Get(By.ClassName("navbar-brand")).Text
+        context.GetText(By.ClassName("navbar-brand"))
             .ShouldBe(setupApiModel.SiteName);
     }
 
