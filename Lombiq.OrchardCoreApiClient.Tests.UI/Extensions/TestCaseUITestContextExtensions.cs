@@ -125,7 +125,7 @@ public static class TestCaseUITestContextExtensions
         var isDefaultClient = string.IsNullOrEmpty(apiClientBehaviorTestModel.ClientId);
 
         const string defaultClientRecipe = "Lombiq.OrchardCoreApiClient.Tests.UI.OpenId";
-        context.Scope.AtataContext?.Log.Info($"Executing the default client recipe \"{defaultClientRecipe}\": {isDefaultClient}");
+        context.Log.Info($"Executing the default client recipe \"{defaultClientRecipe}\": {isDefaultClient}");
 
         if (isLocalTest)
         {
