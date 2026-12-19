@@ -20,5 +20,5 @@ public interface IOrchardCoreAuthorizationApi
     [Post("/connect/token")]
     Task<Token?> TokenAsync(
         [Body(BodySerializationMethod.UrlEncoded)]
-        IDictionary<string, string> openIdConnectRequestParameters);
+        IDictionary<string, string?> openIdConnectRequestParameters);
 }

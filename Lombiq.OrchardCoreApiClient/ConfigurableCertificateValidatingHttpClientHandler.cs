@@ -50,11 +50,11 @@ internal sealed class ConfigurableCertificateValidatingHttpClientHandler : HttpC
                 tokenResponse = await RestService
                     .For<IOrchardCoreAuthorizationApi>(httpClient)
                     .TokenAsync(
-                        new Dictionary<string, string>
+                        new Dictionary<string, string?>
                         {
                             ["grant_type"] = "client_credentials",
-                            ["client_id"] = _apiClientSettings.ClientId ?? string.Empty,
-                            ["client_secret"] = _apiClientSettings.ClientSecret ?? string.Empty,
+                            ["client_id"] = _apiClientSettings.ClientId,
+                            ["client_secret"] = _apiClientSettings.ClientSecret,
                         });
             }
             catch (ApiException exception)
