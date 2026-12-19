@@ -59,35 +59,25 @@ internal sealed class ConfigurableCertificateValidatingHttpClientHandler : HttpC
             }
             catch (ApiException exception)
             {
-                var content = exception.Content ?? "<no response content>";
-                throw new ApiClientException(
-                    $"API client setup failed. An error occurred while retrieving an access token: {exception.Message}\nContent: {content}",
-                    exception);
+                throw new ApiClientException(exception.Message, exception.Content, exception);
             }
             catch (ApiRequestException requestException) when (requestException.InnerException is ApiException exception)
             {
-                var content = exception.Content ?? "<no response content>";
-                throw new ApiClientException(
-                    $"API client setup failed. An error occurred while retrieving an access token: {exception.Message}\nContent: {content}",
-                    exception);
+                throw new ApiClientException(exception.Message, exception.Content, exception);
             }
             catch (Exception exception)
             {
-                throw new ApiClientException(
-                    $"API client setup failed. An error occurred while retrieving an access token: {exception.Message}",
-                    exception);
+                throw new ApiClientException(exception.Message, content: null, exception);
             }
 
             if (tokenResponse != null)
             {
                 if (tokenResponse.Error is { } error)
                 {
-                    throw new ApiClientException(
-                        $"API client setup failed. An error occurred while retrieving an access token: {error}");
+                    throw new ApiClientException(error, content: null, exception: null);
                 }
 
                 _expirationDateUtc = DateTime.UtcNow.AddSeconds(tokenResponse.ExpiresIn);
-
                 _tokenResponse = tokenResponse;
             }
         }
