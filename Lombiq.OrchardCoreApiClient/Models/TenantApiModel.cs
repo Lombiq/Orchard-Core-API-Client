@@ -8,7 +8,7 @@ public class TenantApiModel : RequestUrlHolderBase
     public string? Description { get; set; }
 
     [Required]
-    public string Name { get; set; } = string.Empty;
+    public required string Name { get; set; } = string.Empty;
     public string? DatabaseProvider { get; set; }
     public string? ConnectionString { get; set; }
     public string? TablePrefix { get; set; }

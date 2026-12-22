@@ -1,4 +1,5 @@
 using Atata;
+using Json.More;
 using Lombiq.OrchardCoreApiClient.Clients;
 using Lombiq.OrchardCoreApiClient.Models;
 using Lombiq.OrchardCoreApiClient.Tests.UI.Models;
@@ -19,6 +20,7 @@ using System.Linq;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.Json.Dynamic;
 using System.Threading.Tasks;
 using Xunit;
 
@@ -391,8 +393,7 @@ public static class TestCaseUITestContextExtensions
     {
         context.Configuration.TestOutputHelper.WriteLineTimestampedAndDebug("Disabling the tenant...");
 
-        var editModelName = editModel.Name.ShouldNotBeNull();
-        using (var response = await apiClient.OrchardCoreApi.DisableAsync(editModelName))
+        using (var response = await apiClient.OrchardCoreApi.DisableAsync(editModel.Name))
         {
             CheckResponse(response, "disable", context);
         }
@@ -400,8 +401,8 @@ public static class TestCaseUITestContextExtensions
         if (checkOnAdmin)
         {
             await context.GoToAdminRelativeUrlAsync("/Tenants");
-            await context.FilterOnAdminWithSearchBoxAsync(editModelName);
-            context.Exists(By.XPath($"//a[contains(., 'Enable') and contains(@href, '{editModelName}')]"));
+            await context.FilterOnAdminWithSearchBoxAsync(editModel.Name);
+            context.Exists(By.XPath($"//a[contains(., 'Enable') and contains(@href, '{editModel.Name}')]"));
         }
 
         context.Configuration.TestOutputHelper.WriteLineTimestampedAndDebug("Disabling the tenant succeeded.");
@@ -415,16 +416,15 @@ public static class TestCaseUITestContextExtensions
     {
         context.Configuration.TestOutputHelper.WriteLineTimestampedAndDebug("Removing the tenant...");
 
-        var editModelName = editModel.Name.ShouldNotBeNull();
         await ReliabilityHelper.DoWithRetriesOrFailAsync(
             async () =>
             {
-                using var response = await apiClient.OrchardCoreApi.RemoveAsync(editModelName);
+                using var response = await apiClient.OrchardCoreApi.RemoveAsync(editModel.Name);
 
                 // The tenant can remain running for a while even after having been disabled. Waiting a bit here to see
                 // if it gets unstuck.
                 if (response is { StatusCode: HttpStatusCode.BadRequest, Error: ApiException apiException } &&
-                    apiException.Content?.Contains($"The tenant '{editModelName}' should be 'Disabled' or 'Uninitialized'.") == true)
+                    apiException.Content?.Contains($"The tenant '{editModel.Name}' should be 'Disabled' or 'Uninitialized'.") == true)
                 {
                     context.Configuration.TestOutputHelper.WriteLineTimestampedAndDebug(
                         "The tenant is still running, despite being disabled, and thus can't be removed. Attempting again.");
@@ -443,8 +443,8 @@ public static class TestCaseUITestContextExtensions
         if (checkOnAdmin)
         {
             await context.GoToAdminRelativeUrlAsync("/Tenants", onlyIfNotAlreadyThere: false);
-            await context.FilterOnAdminWithSearchBoxAsync(editModelName);
-            context.Missing(By.LinkText(editModelName));
+            await context.FilterOnAdminWithSearchBoxAsync(editModel.Name);
+            context.Missing(By.LinkText(editModel.Name));
         }
 
         context.Configuration.TestOutputHelper.WriteLineTimestampedAndDebug("Removing the tenant succeeded.");
@@ -456,7 +456,7 @@ public static class TestCaseUITestContextExtensions
         ContentItem contentItem)
     {
         var response = await apiClient.OrchardCoreApi.CreateOrUpdateAsync(contentItem);
-        var contentItemIdFromApi = (JsonSerializer.Deserialize<ContentItem>(response.GetContent())?.ContentItemId).ShouldNotBeNull();
+        var contentItemIdFromApi = response.ParseJsonContent<ContentItem>().ContentItemId;
         await context.GoToContentItemEditorByIdAsync(contentItemIdFromApi);
 
         context.Get(By.Id("TitlePart_Title")).GetValue().ShouldBe(contentItem.DisplayText);
@@ -478,10 +478,8 @@ public static class TestCaseUITestContextExtensions
         ContentsApiClient apiClient,
         ContentItem contentItem)
     {
-        var responseContent = (await apiClient.OrchardCoreApi.GetAsync(contentItem.ContentItemId)).GetContent();
-        var contentItemFromApi = JsonSerializer.Deserialize<ContentItem>(responseContent).ShouldNotBeNull();
-
-        var document = JsonDocument.Parse(responseContent);
+        var contentItemFromApi = (await apiClient.OrchardCoreApi.GetAsync(contentItem.ContentItemId)).ParseJsonContent<ContentItem>();
+        var document = contentItemFromApi.ToJsonDocument();
 
         var contentItemFromApiAutoroutePart = JsonSerializer
             .Deserialize<AutoroutePart>(document.RootElement.GetProperty("AutoroutePart").GetRawText())
