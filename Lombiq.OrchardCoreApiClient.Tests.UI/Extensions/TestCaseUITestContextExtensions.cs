@@ -20,7 +20,6 @@ using System.Linq;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using System.Text.Json.Dynamic;
 using System.Threading.Tasks;
 using Xunit;
 
@@ -318,7 +317,7 @@ public static class TestCaseUITestContextExtensions
 
         await context.GoToTenantLandingPageAsync(createApiModel.RequestUrlPrefix, createApiModel.RequestUrlHost);
 
-        context.Exists(By.LinkText(setupApiModel.SiteName.ShouldNotBeNull()));
+        context.Exists(By.LinkText(setupApiModel.SiteName));
         context.Missing(By.ClassName("validation-summary-errors"));
 
         await GoToTenantUrlAndAssertHeaderAsync(context, createApiModel, setupApiModel);
@@ -482,10 +481,10 @@ public static class TestCaseUITestContextExtensions
         var document = contentItemFromApi.ToJsonDocument();
 
         var contentItemFromApiAutoroutePart = JsonSerializer
-            .Deserialize<AutoroutePart>(document.RootElement.GetProperty("AutoroutePart").GetRawText())
+            .Deserialize<AutoroutePart>(document.RootElement.GetProperty(nameof(AutoroutePart)).GetRawText())
             .ShouldNotBeNull();
         var contentItemFromApiTaxonomyPart = JsonSerializer
-            .Deserialize<TaxonomyPart>(document.RootElement.GetProperty("TaxonomyPart").GetRawText())
+            .Deserialize<TaxonomyPart>(document.RootElement.GetProperty(nameof(TaxonomyPart)).GetRawText())
             .ShouldNotBeNull();
 
         contentItemFromApi.DisplayText.ShouldBe(contentItem.DisplayText);
