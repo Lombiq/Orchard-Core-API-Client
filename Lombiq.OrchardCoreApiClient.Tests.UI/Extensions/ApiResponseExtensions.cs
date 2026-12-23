@@ -13,7 +13,7 @@ public static class ApiResponseExtensions
         response.Content.ShouldNotBeNull();
 
     /// <summary>
-    /// Parses the <see cref="ApiResponse{string}.Content"/> with the assertion that it must not be <see langword="null"/>.
+    /// Parses the <see cref="ApiResponse{T}.Content"/> with the assertion that it must not be <see langword="null"/>.
     /// </summary>
     public static T ParseJsonContent<T>(this ApiResponse<string> response)
         where T : class =>
