@@ -1,4 +1,5 @@
 using Atata;
+using Json.More;
 using Lombiq.OrchardCoreApiClient.Clients;
 using Lombiq.OrchardCoreApiClient.Models;
 using Lombiq.OrchardCoreApiClient.Tests.UI.Models;
@@ -30,9 +31,9 @@ public static class TestCaseUITestContextExtensions
     // the parent app needs that to be configured if tenant removal should work.
     public static async Task TestOrchardCoreApiClientBehaviorAsync(
         this UITestContext context,
-        string clientId = null,
-        string clientSecret = null,
-        string featureProfile = null)
+        string? clientId = null,
+        string? clientSecret = null,
+        string? featureProfile = null)
     {
         await context.EnableTenantsFeatureDirectlyAsync();
         await context.TestTenantsOrchardCoreApiClientBehaviorAsync(
@@ -125,7 +126,7 @@ public static class TestCaseUITestContextExtensions
         var isDefaultClient = string.IsNullOrEmpty(apiClientBehaviorTestModel.ClientId);
 
         const string defaultClientRecipe = "Lombiq.OrchardCoreApiClient.Tests.UI.OpenId";
-        context.Scope.AtataContext.Log.Info($"Executing the default client recipe \"{defaultClientRecipe}\": {isDefaultClient}");
+        context.Log.Info($"Executing the default client recipe \"{defaultClientRecipe}\": {isDefaultClient}");
 
         if (isLocalTest)
         {
@@ -190,8 +191,8 @@ public static class TestCaseUITestContextExtensions
 
     public static async Task TestContentsOrchardCoreApiClientBehaviorAsync(
         this UITestContext context,
-        string clientId = null,
-        string clientSecret = null)
+        string? clientId = null,
+        string? clientSecret = null)
     {
         var taxonomy = new ContentItem
         {
@@ -213,8 +214,8 @@ public static class TestCaseUITestContextExtensions
 
     public static Task GoToTenantLandingPageAsync(
         this UITestContext context,
-        string requestUrlPrefix,
-        string requestUrlHost = null)
+        string? requestUrlPrefix,
+        string? requestUrlHost = null)
     {
         if (!string.IsNullOrEmpty(requestUrlHost))
         {
@@ -281,7 +282,7 @@ public static class TestCaseUITestContextExtensions
             context.Configuration.TestOutputHelper.WriteLineTimestampedAndDebug("Asserting tenant creation on the admin page...");
             await GoToTenantEditorAndAssertCommonTenantFieldsAsync(context, createApiModel);
 
-            context.Get(By.CssSelector("#RecipeName option[selected]")).Text
+            context.GetText(By.CssSelector("#RecipeName option[selected]"))
                 .ShouldBe(createApiModel.RecipeName);
 
             if (createApiModel.DatabaseProvider != null)
@@ -292,7 +293,7 @@ public static class TestCaseUITestContextExtensions
 
             if (createApiModel.FeatureProfiles != null)
             {
-                context.Get(By.CssSelector("#FeatureProfiles option[selected]")).Text
+                context.GetText(By.CssSelector("#FeatureProfiles option[selected]"))
                     .ShouldBe(createApiModel.FeatureProfiles.First());
             }
         }
@@ -421,8 +422,7 @@ public static class TestCaseUITestContextExtensions
 
                 // The tenant can remain running for a while even after having been disabled. Waiting a bit here to see
                 // if it gets unstuck.
-                if (response.StatusCode == HttpStatusCode.BadRequest &&
-                    response.Error is ApiException apiException &&
+                if (response is { StatusCode: HttpStatusCode.BadRequest, Error: ApiException apiException } &&
                     apiException.Content?.Contains($"The tenant '{editModel.Name}' should be 'Disabled' or 'Uninitialized'.") == true)
                 {
                     context.Configuration.TestOutputHelper.WriteLineTimestampedAndDebug(
@@ -455,7 +455,7 @@ public static class TestCaseUITestContextExtensions
         ContentItem contentItem)
     {
         var response = await apiClient.OrchardCoreApi.CreateOrUpdateAsync(contentItem);
-        var contentItemIdFromApi = JsonSerializer.Deserialize<ContentItem>(response.Content).ContentItemId;
+        var contentItemIdFromApi = response.ParseJsonContent<ContentItem>().ContentItemId;
         await context.GoToContentItemEditorByIdAsync(contentItemIdFromApi);
 
         context.Get(By.Id("TitlePart_Title")).GetValue().ShouldBe(contentItem.DisplayText);
@@ -467,7 +467,7 @@ public static class TestCaseUITestContextExtensions
             .ToString()
             .ToLowerFirstLetter(CultureInfo.InvariantCulture));
 
-        context.Get(By.CssSelector("#TaxonomyPart_TermContentType option[selected]")).Text
+        context.GetText(By.CssSelector("#TaxonomyPart_TermContentType option[selected]"))
             .ShouldBe(contentItem.GetOrCreate<TaxonomyPart>().TermContentType);
 
         return contentItemIdFromApi;
@@ -477,15 +477,15 @@ public static class TestCaseUITestContextExtensions
         ContentsApiClient apiClient,
         ContentItem contentItem)
     {
-        var response = await apiClient.OrchardCoreApi.GetAsync(contentItem.ContentItemId);
-        var contentItemFromApi = JsonSerializer.Deserialize<ContentItem>(response.Content);
+        var contentItemFromApi = (await apiClient.OrchardCoreApi.GetAsync(contentItem.ContentItemId)).ParseJsonContent<ContentItem>();
+        var document = contentItemFromApi.ToJsonDocument();
 
-        var document = JsonDocument.Parse(response.Content);
-
-        var contentItemFromApiAutoroutePart = JsonSerializer.Deserialize<AutoroutePart>(
-            document.RootElement.GetProperty("AutoroutePart").GetRawText());
-        var contentItemFromApiTaxonomyPart = JsonSerializer.Deserialize<TaxonomyPart>(
-            document.RootElement.GetProperty("TaxonomyPart").GetRawText());
+        var contentItemFromApiAutoroutePart = JsonSerializer
+            .Deserialize<AutoroutePart>(document.RootElement.GetProperty(nameof(AutoroutePart)).GetRawText())
+            .ShouldNotBeNull();
+        var contentItemFromApiTaxonomyPart = JsonSerializer
+            .Deserialize<TaxonomyPart>(document.RootElement.GetProperty(nameof(TaxonomyPart)).GetRawText())
+            .ShouldNotBeNull();
 
         contentItemFromApi.DisplayText.ShouldBe(contentItem.DisplayText);
         contentItemFromApi.ContentType.ShouldBe(contentItem.ContentType);
@@ -515,7 +515,7 @@ public static class TestCaseUITestContextExtensions
         // Intentionally not switching tenants because API requests need to continue to go to the Default tenant.
         await context.GoToTenantLandingPageAsync(apiModel.RequestUrlPrefix, apiModel.RequestUrlHost);
 
-        context.Get(By.ClassName("navbar-brand")).Text
+        context.GetText(By.ClassName("navbar-brand"))
             .ShouldBe(setupApiModel.SiteName);
     }
 
@@ -539,7 +539,7 @@ public static class TestCaseUITestContextExtensions
             .ShouldBe(apiModel.Category);
     }
 
-    private static ApiClientSettings CreateApiClientSettings(UITestContext context, string clientId, string clientSecret)
+    private static ApiClientSettings CreateApiClientSettings(UITestContext context, string? clientId, string? clientSecret)
     {
         var isDefaultClient = string.IsNullOrEmpty(clientId);
         if (isDefaultClient)

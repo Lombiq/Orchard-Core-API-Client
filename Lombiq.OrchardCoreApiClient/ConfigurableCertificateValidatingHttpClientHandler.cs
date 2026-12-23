@@ -25,7 +25,7 @@ internal sealed class ConfigurableCertificateValidatingHttpClientHandler : HttpC
     private readonly ApiClientSettings _apiClientSettings;
 
     private DateTime _expirationDateUtc = DateTime.MinValue;
-    private Token _tokenResponse;
+    private Token? _tokenResponse;
 
     private ConfigurableCertificateValidatingHttpClientHandler(ApiClientSettings apiClientSettings)
     {
@@ -44,54 +44,51 @@ internal sealed class ConfigurableCertificateValidatingHttpClientHandler : HttpC
         {
             using var httpClient = CreateClient(createBasicHandler: true, _apiClientSettings);
 
-            Token tokenResponse;
+            Token? tokenResponse;
             try
             {
                 tokenResponse = await RestService
                     .For<IOrchardCoreAuthorizationApi>(httpClient)
                     .TokenAsync(
-                        new Dictionary<string, string>
+                        new Dictionary<string, string?>
                         {
                             ["grant_type"] = "client_credentials",
                             ["client_id"] = _apiClientSettings.ClientId,
                             ["client_secret"] = _apiClientSettings.ClientSecret,
                         });
+
+                // Reject missing or incomplete tokens.
+                if (string.IsNullOrEmpty(tokenResponse?.AccessToken))
+                {
+                    throw new InvalidOperationException("The token response is missing.");
+                }
             }
             catch (ApiException exception)
             {
-                var content = exception.Content ?? "<no response content>";
-                throw new ApiClientException(
-                    $"API client setup failed. An error occurred while retrieving an access token: {exception.Message}\nContent: {content}",
-                    exception);
+                throw new ApiClientException(exception.Message, exception.Content, exception);
             }
             catch (ApiRequestException requestException) when (requestException.InnerException is ApiException exception)
             {
-                var content = exception.Content ?? "<no response content>";
-                throw new ApiClientException(
-                    $"API client setup failed. An error occurred while retrieving an access token: {exception.Message}\nContent: {content}",
-                    exception);
+                throw new ApiClientException(exception.Message, exception.Content, exception);
             }
             catch (Exception exception)
             {
-                throw new ApiClientException(
-                    $"API client setup failed. An error occurred while retrieving an access token: {exception.Message}",
-                    exception);
+                throw new ApiClientException(exception.Message, content: null, exception);
             }
 
             if (tokenResponse.Error is { } error)
             {
-                throw new ApiClientException(
-                    $"API client setup failed. An error occurred while retrieving an access token: {error}");
+                throw new ApiClientException(error, content: null, exception: null);
             }
 
             _expirationDateUtc = DateTime.UtcNow.AddSeconds(tokenResponse.ExpiresIn);
-
             _tokenResponse = tokenResponse;
         }
 
-        request.Headers.Authorization = new AuthenticationHeaderValue(
-            _tokenResponse.TokenType,
-            _tokenResponse.AccessToken);
+        if (_tokenResponse is { TokenType: { } tokenType, AccessToken: { } accessToken })
+        {
+            request.Headers.Authorization = new AuthenticationHeaderValue(tokenType, accessToken);
+        }
 
         return await base.SendAsync(request, cancellationToken);
     }
