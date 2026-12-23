@@ -56,6 +56,12 @@ internal sealed class ConfigurableCertificateValidatingHttpClientHandler : HttpC
                             ["client_id"] = _apiClientSettings.ClientId,
                             ["client_secret"] = _apiClientSettings.ClientSecret,
                         });
+
+                // Reject missing or incomplete tokens.
+                if (string.IsNullOrEmpty(tokenResponse?.AccessToken))
+                {
+                    throw new InvalidOperationException("The token response is missing.");
+                }
             }
             catch (ApiException exception)
             {
@@ -70,16 +76,13 @@ internal sealed class ConfigurableCertificateValidatingHttpClientHandler : HttpC
                 throw new ApiClientException(exception.Message, content: null, exception);
             }
 
-            if (tokenResponse != null)
+            if (tokenResponse.Error is { } error)
             {
-                if (tokenResponse.Error is { } error)
-                {
-                    throw new ApiClientException(error, content: null, exception: null);
-                }
-
-                _expirationDateUtc = DateTime.UtcNow.AddSeconds(tokenResponse.ExpiresIn);
-                _tokenResponse = tokenResponse;
+                throw new ApiClientException(error, content: null, exception: null);
             }
+
+            _expirationDateUtc = DateTime.UtcNow.AddSeconds(tokenResponse.ExpiresIn);
+            _tokenResponse = tokenResponse;
         }
 
         if (_tokenResponse is { TokenType: { } tokenType, AccessToken: { } accessToken })
