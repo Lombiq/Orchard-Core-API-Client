@@ -571,6 +571,6 @@ public static class TestCaseUITestContextExtensions
         var content = (response.Error as ApiException)?.Content;
         response.Error.ShouldBeNull(
             $"Tenant {taskName} failed with status code {response.StatusCode}. Content: {content}\n" +
-            $"Request: {request}\nDriver URL: {context.Driver?.Url}");
+            $"Request: {request}\nDriver URL: {context.Driver.Url}");
     }
 }
