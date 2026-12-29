@@ -437,6 +437,7 @@ public static class TestCaseUITestContextExtensions
             },
             TimeSpan.FromSeconds(30),
             TimeSpan.FromSeconds(5),
+            _ => $"Couldn't remove tenant \"{editModel.Name}\" within the time limit. Check the logs for more information.",
             context.Configuration.TestCancellationToken);
 
         if (checkOnAdmin)
