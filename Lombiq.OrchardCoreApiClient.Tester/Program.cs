@@ -85,8 +85,17 @@ public static class Program
             DisplayText = "Taxonomy created by API Client",
         };
 
-        var response = await contentsApiClient.OrchardCoreApi.CreateOrUpdateAsync(taxonomy);
-        var contentItemIdFromApi = JsonSerializer.Deserialize<ContentItem>(response.Content).ContentItemId;
+        if (await contentsApiClient.OrchardCoreApi.CreateOrUpdateAsync(taxonomy) is not { Content: { Length: > 0 } responseContent })
+        {
+            WriteExitMessage("Response is empty!");
+            return;
+        }
+
+        if (JsonSerializer.Deserialize<ContentItem>(responseContent)?.ContentItemId is not { Length: > 0 } contentItemIdFromApi)
+        {
+            WriteExitMessage("Couldn't parse content item ID from API.");
+            return;
+        }
 
         Console.WriteLine("Creating the taxonomy succeeded.");
 
@@ -96,5 +105,16 @@ public static class Program
         await contentsApiClient.OrchardCoreApi.CreateOrUpdateAsync(taxonomy);
 
         Console.WriteLine("Editing the taxonomy succeeded.");
+    }
+
+    private static void WriteExitMessage(string message)
+    {
+        var originalColor = Console.ForegroundColor;
+
+        Console.ForegroundColor = ConsoleColor.Red;
+        Console.Error.WriteLine(message);
+        Console.ForegroundColor = originalColor;
+
+        Environment.ExitCode = 1;
     }
 }

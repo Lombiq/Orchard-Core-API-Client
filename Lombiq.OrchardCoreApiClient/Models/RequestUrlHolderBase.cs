@@ -5,9 +5,9 @@ namespace Lombiq.OrchardCoreApiClient.Models;
 /// </summary>
 public abstract class RequestUrlHolderBase
 {
-    public string RequestUrlHost { get; set; }
+    public string? RequestUrlHost { get; set; }
 
     // The setter should automatically trim leading or trailing slashes to prevent "The url prefix can not contain more
     // than one segment." error.
-    public string RequestUrlPrefix { get; set => field = value?.Trim().Trim('/'); }
+    public string? RequestUrlPrefix { get; set => field = value?.Trim().Trim('/'); }
 }

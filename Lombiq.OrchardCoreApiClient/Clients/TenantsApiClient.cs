@@ -18,11 +18,11 @@ public class TenantsApiClient : ApiClient<IOrchardCoreTenantsApi>
         TenantApiModel createApiViewModel,
         TenantSetupApiModel setupApiViewModel)
     {
-        if (!Timezones.TimezoneIds.Contains(setupApiViewModel.SiteTimeZone))
+        if (setupApiViewModel.SiteTimeZone is null || !Timezones.TimezoneIds.Contains(setupApiViewModel.SiteTimeZone))
         {
             throw new ApiClientException(
-                $"Invalid timezone ID {setupApiViewModel.SiteTimeZone}. For the list of all valid timezone IDs " +
-                "follow this list: https://gist.github.com/jrolstad/5ca7d78dbfe182d7c1be");
+                $"Invalid timezone ID \"{setupApiViewModel.SiteTimeZone ?? "null"}\". See this list for all valid " +
+                "timezone IDs: https://gist.github.com/jrolstad/5ca7d78dbfe182d7c1be");
         }
 
         try

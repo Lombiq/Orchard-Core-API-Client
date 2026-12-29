@@ -1,4 +1,5 @@
 using Lombiq.Tests.UI.Models;
+using Shouldly;
 
 namespace Lombiq.OrchardCoreApiClient.Models;
 
@@ -7,5 +8,5 @@ public static class TenantSetupApiModelExtensions
     public static UserLoginParameters ToLoginParameters(
         this TenantSetupApiModel model,
         string loginButtonText = UserLoginParameters.DefaultLoginButtonText) =>
-        new(model.UserName, model.Password, loginButtonText);
+        new(model.UserName, model.Password.ShouldNotBeNull(), loginButtonText);
 }
